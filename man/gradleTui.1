@@ -1,0 +1,164 @@
+.TH GRADLETUI 1 "2026-10-22" "gradleTui 0.1.0" "User Commands"
+.SH NAME
+gradleTui \- terminal UI for finding and running Gradle tasks
+.SH SYNOPSIS
+.B gradleTui
+.RB [ \-\-refresh ]
+.RB [ \-\-offline ]
+.br
+.B gradleTui
+.BR \-h | \-\-help
+.SH DESCRIPTION
+.B gradleTui
+lists every task of the Gradle project in the current directory, lets you
+fuzzy\-search and filter them, and runs the one you pick with its output shown
+inside the interface.
+.PP
+The project root is the nearest directory, starting at the current one and
+walking upwards, that contains
+.IR gradlew ,
+.IR settings.gradle[.kts]
+or
+.IR build.gradle[.kts] .
+If a
+.I gradlew
+wrapper exists in the root it is used, otherwise
+.B gradle
+from
+.BR PATH .
+.PP
+Tasks come from
+.BR "gradle tasks \-\-all" .
+The list is cached, see
+.BR FILES ,
+and is reused until a build script becomes newer than the cache.
+.SH OPTIONS
+.TP
+.B \-\-refresh
+Ignore the cached task list and ask Gradle again.
+.TP
+.B \-\-offline
+Pass
+.B \-\-offline
+to every Gradle invocation.
+.TP
+.BR \-h ", " \-\-help
+Print usage and exit.
+.SH INTERFACE
+The task list shows tasks grouped by Gradle task group.
+While a search is active the list is flat and ranked by match quality, with
+each task's group shown in brackets.
+With an empty search the last five distinct tasks you ran appear first, in a
+.B Recent
+group.
+.PP
+Below the list, the
+.B search
+field filters tasks and the
+.B args
+field holds extra arguments, split on whitespace, that are appended to the
+Gradle command when a task runs, for example
+.B \-\-tests Foo
+or
+.BR "\-x test" .
+.SS Task list keys
+.TP
+.B Type
+Edit the search. Matching is fuzzy and covers the task name, description and
+group; every word must match.
+.TP
+.B Enter
+Run the selected task.
+.TP
+.B Tab
+Switch between the search and args fields.
+.TP
+.BR "Up" ", " "Down" ", " "Ctrl\-p" ", " "Ctrl\-n" ", " "Ctrl\-k" ", " "Ctrl\-j"
+Move the selection.
+.TP
+.BR PageUp ", " PageDown
+Move the selection by ten.
+.TP
+.B Ctrl\-g
+Cycle the group filter through every group, then back to none.
+.TP
+.B Ctrl\-o
+Cycle the module filter. The module of a task is the part of its name before
+the last colon, so
+.B app:build
+belongs to
+.BR app ;
+tasks without a prefix belong to
+.BR (root) .
+Filters combine with each other and with the search.
+.TP
+.B Ctrl\-r
+Reload the task list from Gradle, bypassing the cache.
+.TP
+.B ?
+Show the key reference.
+.TP
+.BR Esc ", " Ctrl\-c
+Quit, after confirmation.
+.SS Output pane keys
+A running task's output streams into the interface with errors in red and
+warnings in orange. Standard input is closed, so tasks that read from the
+keyboard will not work.
+.TP
+.BR Up ", " Down ", " j ", " k
+Scroll.
+.TP
+.BR PageUp ", " PageDown
+Scroll a page.
+.TP
+.BR End ", " G
+Follow new output.
+.TP
+.B r
+Re-run the task once it has finished, with the current args.
+.TP
+.BR Esc ", " q
+Stop the task if it is running and return to the list.
+.TP
+.B Ctrl\-c
+Stop the task if it is running, otherwise return to the list.
+.SS Quit prompt
+.B y
+or
+.B Enter
+quits; any other key cancels.
+.SH FILES
+.TP
+.I ~/.cache/gradletui/<hash>.tasks
+Cached output of
+.BR "gradle tasks \-\-all" ,
+one per project root. It is considered stale when a
+.IR *.gradle ,
+.IR *.gradle.kts ,
+.I gradle.properties
+or
+.I libs.versions.toml
+file at most four directories below the root is newer.
+.TP
+.I ~/.cache/gradletui/<hash>.history
+Names of tasks run, one per line, most recent last.
+.PP
+If
+.B HOME
+is unset the system temporary directory is used instead.
+.SH ENVIRONMENT
+.TP
+.B HOME
+Location of the cache directory.
+.SH EXIT STATUS
+.TP
+.B 0
+Normal exit.
+.TP
+.B 1
+No Gradle project found, or Gradle failed while listing tasks.
+.SH NOTES
+The interface uses 24\-bit colour (a Dracula theme on a black background) and
+looks best in a terminal that supports it.
+.SH SEE ALSO
+.BR gradle (1)
