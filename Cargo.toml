@@ -2,6 +2,7 @@
 name = "gradletui"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 
 [dependencies]
 nucleo-matcher = "0.3.1"
