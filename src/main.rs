@@ -305,7 +305,8 @@ fn main() -> std::io::Result<()> {
             r.pump();
             term.draw(|f| {
                 let [area, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(f.area());
-                let max = r.lines.len().saturating_sub(area.height.saturating_sub(2) as usize);
+                let height = area.height.saturating_sub(2) as usize;
+                let max = r.lines.len().saturating_sub(height);
                 r.scroll = if r.follow { max } else { r.scroll.min(max) };
                 r.follow = r.scroll >= max;
                 let (head, border) = match r.status {
@@ -313,8 +314,9 @@ fn main() -> std::io::Result<()> {
                     Some(s) if s.success() => (title(format!("✔ Done: {}", r.name), GREEN), GREEN),
                     Some(s) => (title(format!("✘ Failed ({s}): {}", r.name), RED), RED),
                 };
-                let body: Vec<Line> = r.lines.iter().map(|l| style_line(l)).collect();
-                f.render_widget(Paragraph::new(body).style(base()).scroll((r.scroll as u16, 0)).block(panel(head, border)), area);
+                // Only the visible slice: cost stays flat as output grows, and no u16 scroll limit.
+                let body: Vec<Line> = r.lines.iter().skip(r.scroll).take(height).map(|l| style_line(l)).collect();
+                f.render_widget(Paragraph::new(body).style(base()).block(panel(head, border)), area);
                 let hint = match r.status {
                     None => keys(&[("↑↓", "scroll"), ("PgUp/PgDn", "page"), ("End", "follow"), ("Esc", "stop")]),
                     Some(_) => keys(&[("r", "re-run"), ("↑↓", "scroll"), ("PgUp/PgDn", "page"), ("Esc", "back")]),
